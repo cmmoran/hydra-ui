@@ -23,11 +23,29 @@ export default async function ClientDetailPage({
   try {
     const { id } = await params;
     const client = await admin.getClient(id);
+    const clientId = client.client_id;
+    if (!clientId) {
+      throw new Error("Loaded client is missing client_id");
+    }
     const cookieStore = await cookies();
     const createdClientId = cookieStore.get("hydra_created_client_id")?.value;
     const createdClientSecret = cookieStore.get("hydra_created_client_secret")?.value;
-    const showCreatedSecret =
-      createdClientId === client.client_id && Boolean(createdClientSecret);
+    const createdClientJson = cookieStore.get("hydra_created_client_json")?.value;
+    const showCreatedResult = createdClientId === clientId;
+    const showCreatedJson =
+      showCreatedResult && createdClientJsonMatches(createdClientJson, clientId);
+    const createdClientResultJson =
+      showCreatedResult
+        ? showCreatedJson
+          ? createdClientJson
+          : JSON.stringify(
+              createdClientSecret
+                ? { ...client, client_secret: createdClientSecret }
+                : client,
+              null,
+              2,
+            )
+        : undefined;
     try {
       const discovery = await publicClient.openIdConfiguration();
       oidcHints = buildOidcHints(discovery);
@@ -41,7 +59,7 @@ export default async function ClientDetailPage({
           <div>
             <h2 className="text-xl font-semibold">Edit Client</h2>
             <p className="text-sm text-muted">
-              {client.client_name ?? "Unnamed client"} ({client.client_id})
+              {client.client_name ?? "Unnamed client"} ({clientId})
             </p>
           </div>
           <Link href="/clients" className="text-sm text-muted underline">
@@ -49,24 +67,25 @@ export default async function ClientDetailPage({
           </Link>
         </div>
 
-        {showCreatedSecret && createdClientSecret ? (
+        {showCreatedResult ? (
           <CreatedClientSecretBanner
-            clientId={client.client_id}
+            clientId={clientId}
             clientSecret={createdClientSecret}
+            createdClientJson={createdClientResultJson}
           />
         ) : null}
 
         <div className="rounded-2xl border border-border bg-surface p-6 shadow-card">
           <ClientForm
             initial={client}
-            action={updateClientAction.bind(null, client.client_id)}
+            action={updateClientAction.bind(null, clientId)}
             submitLabel="Save changes"
             oidcHints={oidcHints}
           />
         </div>
 
         <form
-          action={confirmDeleteClientAction.bind(null, client.client_id)}
+          action={confirmDeleteClientAction.bind(null, clientId)}
           className="rounded-2xl border border-border bg-surface p-6 shadow-card"
         >
           <p className="text-sm text-muted">
@@ -98,5 +117,16 @@ export default async function ClientDetailPage({
         <p className="text-xs text-muted">{uiError.detail}</p>
       </section>
     );
+  }
+}
+
+function createdClientJsonMatches(value: string | undefined, clientId: string) {
+  if (!value) return false;
+
+  try {
+    const parsed = JSON.parse(value);
+    return parsed?.client_id === clientId;
+  } catch {
+    return false;
   }
 }

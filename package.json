@@ -3,13 +3,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "run": "next dev",
-    "run:qa": "cross-env NODE_ENV=test next dev",
+    "clean": "rm -rf .next",
+    "dev": "npm run clean && next dev",
+    "dev:qa": "npm run clean && dotenv -e .env.qa -- next dev",
+    "dev:demo": "npm run clean && dotenv -e .env.demo -- next dev",
     "build": "next build",
-    "build:qa": "cross-env NODE_ENV=test next build",
+    "build:qa": "dotenv -e .env.qa -- next build",
+    "build:demo": "dotenv -e .env.demo -- next build",
+    "build:prod": "next build",
     "start": "next start",
-    "start:qa": "cross-env NODE_ENV=test next start",
-    "lint": "next lint"
+    "start:qa": "dotenv -e .env.qa -- next start",
+    "start:demo": "dotenv -e .env.demo -- next start",
+    "start:prod": "next start",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@ory/hydra-client": "25.4.0",
@@ -22,6 +28,9 @@
     "@types/react": "19.2.9",
     "autoprefixer": "10.4.20",
     "cross-env": "^10.1.0",
+    "dotenv-cli": "^8.0.0",
+    "eslint": "^9.23.0",
+    "eslint-config-next": "^16.1.5",
     "postcss": "8.4.47",
     "tailwindcss": "3.4.14",
     "typescript": "5.6.3"
